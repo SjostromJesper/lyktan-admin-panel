@@ -15,7 +15,7 @@ type Order = {
   checkedBy: string | null
 }
 
-const { canEditOrders } = usePermissions()
+const { canEditWebshopOrders } = usePermissions()
 
 const category = ref<'other' | 'event'>('other')
 const view = ref<'active' | 'klar'>('active')
@@ -119,7 +119,7 @@ const itemsSummary = (items: Order['items']) =>
       <table class="w-full min-w-[760px] text-left text-sm">
         <thead>
           <tr class="border-b border-[var(--line)] text-[0.72rem] font-medium text-lyktan-mute">
-            <th v-if="canEditOrders" class="px-4 py-3" />
+            <th v-if="canEditWebshopOrders" class="px-4 py-3" />
             <th class="px-4 py-3">Order</th>
             <th class="px-4 py-3">Kund</th>
             <th class="px-4 py-3">Produkter</th>
@@ -129,7 +129,7 @@ const itemsSummary = (items: Order['items']) =>
         </thead>
         <tbody>
           <tr v-for="order in visibleOrders" :key="order.id" class="border-b border-[var(--line)] last:border-0">
-            <td v-if="canEditOrders" class="px-4 py-3">
+            <td v-if="canEditWebshopOrders" class="px-4 py-3">
               <button
                 type="button"
                 :disabled="savingId === order.id"

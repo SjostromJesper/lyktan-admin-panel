@@ -1,4 +1,4 @@
-type Section = 'members' | 'staff' | 'schedule' | 'orders' | 'bookings' | 'company' | 'products' | 'analytics' | 'store_credit' | 'kortinkop' | 'events' | 'scan'
+type Section = 'members' | 'staff' | 'schedule' | 'orders' | 'bookings' | 'company' | 'products' | 'analytics' | 'store_credit' | 'kortinkop' | 'events' | 'scan' | 'webshop_orders'
 type AccessLevel = 'none' | 'view' | 'edit'
 
 const levelFor = (user: any, section: Section): AccessLevel => {
@@ -21,6 +21,7 @@ export const usePermissions = () => {
   const kortinkopAccess = computed(() => levelFor(user.value, 'kortinkop'))
   const eventsAccess = computed(() => levelFor(user.value, 'events'))
   const scanAccess = computed(() => levelFor(user.value, 'scan'))
+  const webshopOrdersAccess = computed(() => levelFor(user.value, 'webshop_orders'))
 
   return {
     isSuperAdmin: computed(() => Boolean((user.value as any)?.isSuperAdmin)),
@@ -55,6 +56,9 @@ export const usePermissions = () => {
     scanAccess,
     canViewScan: computed(() => scanAccess.value !== 'none'),
     canEditScan: computed(() => scanAccess.value === 'edit'),
+    webshopOrdersAccess,
+    canViewWebshopOrders: computed(() => webshopOrdersAccess.value !== 'none'),
+    canEditWebshopOrders: computed(() => webshopOrdersAccess.value === 'edit'),
     canViewEvents: computed(() => eventsAccess.value !== 'none'),
     canEditEvents: computed(() => eventsAccess.value === 'edit')
   }

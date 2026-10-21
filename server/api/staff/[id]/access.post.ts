@@ -15,12 +15,13 @@ type AccessBody = {
   kortinkopAccess?: AccessLevel
   eventsAccess?: AccessLevel
   scanAccess?: AccessLevel
+  webshopOrdersAccess?: AccessLevel
 }
 
 const VALID_LEVELS: AccessLevel[] = ['none', 'view', 'edit']
 const normalizeLevel = (value: unknown): AccessLevel => (VALID_LEVELS.includes(value as AccessLevel) ? (value as AccessLevel) : 'none')
 
-const SELECT_COLUMNS = 'id, name, role, active, email, members_access, staff_access, schedule_access, orders_access, bookings_access, company_access, products_access, analytics_access, store_credit_access, kortinkop_access, events_access, scan_access, created_at'
+const SELECT_COLUMNS = 'id, name, role, active, email, members_access, staff_access, schedule_access, orders_access, bookings_access, company_access, products_access, analytics_access, store_credit_access, kortinkop_access, events_access, scan_access, webshop_orders_access, created_at'
 
 export default defineEventHandler(async (event) => {
   await requireAccess(event, 'staff', 'edit')
@@ -43,7 +44,7 @@ export default defineEventHandler(async (event) => {
     // account, if any, is left alone rather than deleted.
     const { data, error } = await supabase
       .from('staff')
-      .update({ email: null, members_access: 'none', staff_access: 'none', schedule_access: 'none', orders_access: 'none', bookings_access: 'none', company_access: 'none', products_access: 'none', analytics_access: 'none', store_credit_access: 'none', kortinkop_access: 'none', events_access: 'none', scan_access: 'none' })
+      .update({ email: null, members_access: 'none', staff_access: 'none', schedule_access: 'none', orders_access: 'none', bookings_access: 'none', company_access: 'none', products_access: 'none', analytics_access: 'none', store_credit_access: 'none', kortinkop_access: 'none', events_access: 'none', scan_access: 'none', webshop_orders_access: 'none' })
       .eq('id', id)
       .select(SELECT_COLUMNS)
       .single()
@@ -71,6 +72,7 @@ export default defineEventHandler(async (event) => {
   const kortinkopAccess = normalizeLevel(body?.kortinkopAccess)
   const eventsAccess = normalizeLevel(body?.eventsAccess)
   const scanAccess = normalizeLevel(body?.scanAccess)
+  const webshopOrdersAccess = normalizeLevel(body?.webshopOrdersAccess)
 
   const { error: createError } = await supabase.auth.admin.createUser({
     email,
@@ -119,7 +121,8 @@ export default defineEventHandler(async (event) => {
       store_credit_access: storeCreditAccess,
       kortinkop_access: kortinkopAccess,
       events_access: eventsAccess,
-      scan_access: scanAccess
+      scan_access: scanAccess,
+      webshop_orders_access: webshopOrdersAccess
     })
     .eq('id', id)
     .select(SELECT_COLUMNS)

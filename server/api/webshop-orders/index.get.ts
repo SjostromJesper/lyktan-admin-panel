@@ -13,7 +13,7 @@ type ShopifyOrderNode = {
 }
 
 export default defineEventHandler(async (event) => {
-  await requireAccess(event, 'orders', 'view')
+  await requireAccess(event, 'webshop_orders', 'view')
 
   const query = getQuery(event)
   const view = query.status === 'klar' ? 'klar' : 'active'

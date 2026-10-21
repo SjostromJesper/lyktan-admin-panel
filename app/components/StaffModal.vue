@@ -19,6 +19,7 @@ type Staff = {
   kortinkop_access?: AccessLevel
   events_access?: AccessLevel
   scan_access?: AccessLevel
+  webshop_orders_access?: AccessLevel
   created_at: string
 }
 
@@ -105,7 +106,8 @@ const accessDraft = ref({
   storeCreditAccess: 'none' as AccessLevel,
   kortinkopAccess: 'none' as AccessLevel,
   eventsAccess: 'none' as AccessLevel,
-  scanAccess: 'none' as AccessLevel
+  scanAccess: 'none' as AccessLevel,
+  webshopOrdersAccess: 'none' as AccessLevel
 })
 
 watch(staff, (s) => {
@@ -123,7 +125,8 @@ watch(staff, (s) => {
     storeCreditAccess: s.store_credit_access || 'none',
     kortinkopAccess: s.kortinkop_access || 'none',
     eventsAccess: s.events_access || 'none',
-    scanAccess: s.scan_access || 'none'
+    scanAccess: s.scan_access || 'none',
+    webshopOrdersAccess: s.webshop_orders_access || 'none'
   }
 }, { immediate: true })
 
@@ -326,6 +329,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <label class="block">
                 <span class="mb-1 block text-[0.72rem] font-medium text-lyktan-mute">Skanning</span>
                 <select v-model="accessDraft.scanAccess" class="w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
+                  <option v-for="(label, key) in ACCESS_LABELS" :key="key" :value="key">{{ label }}</option>
+                </select>
+              </label>
+              <label class="block">
+                <span class="mb-1 block text-[0.72rem] font-medium text-lyktan-mute">Webshop-ordrar</span>
+                <select v-model="accessDraft.webshopOrdersAccess" class="w-full rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
                   <option v-for="(label, key) in ACCESS_LABELS" :key="key" :value="key">{{ label }}</option>
                 </select>
               </label>

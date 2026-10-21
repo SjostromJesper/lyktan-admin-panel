@@ -4,7 +4,7 @@
 type Body = { checked?: boolean }
 
 export default defineEventHandler(async (event) => {
-  const admin = await requireAccess(event, 'orders', 'edit')
+  const admin = await requireAccess(event, 'webshop_orders', 'edit')
 
   const id = getRouterParam(event, 'id')
 

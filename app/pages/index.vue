@@ -8,7 +8,7 @@ type CartEvent = {
   created_at: string
 }
 
-const { canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan } = usePermissions()
+const { canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan, canViewWebshopOrders } = usePermissions()
 
 const cartEvents = ref<CartEvent[]>([])
 let cartActivityTimer: ReturnType<typeof setInterval> | null = null
@@ -45,7 +45,7 @@ const tools = computed(() => {
   if (canViewStaff.value) items.push({ to: '/personal', title: 'Personal', description: 'Lägg till och hantera de som jobbar i butiken.' })
   if (canViewSchedule.value) items.push({ to: '/schema', title: 'Schema', description: 'Planera arbetspass vecka för vecka.' })
   if (canViewOrders.value) items.push({ to: '/bestallningar', title: 'Beställningar', description: 'Hantera kundbeställningar och hämtningar.' })
-  if (canViewOrders.value) items.push({ to: '/webshop-ordrar', title: 'Webshop-ordrar', description: 'Se och bocka av beställningar från webshoppen.' })
+  if (canViewWebshopOrders.value) items.push({ to: '/webshop-ordrar', title: 'Webshop-ordrar', description: 'Se och bocka av beställningar från webshoppen.' })
   if (canViewBookings.value) items.push({ to: '/bordsbokning', title: 'Bordsbokning', description: 'Hantera bord och bokningar.' })
   if (canViewCompany.value) items.push({ to: '/foretag', title: 'Företag', description: 'Företagsuppgifter och viktiga länkar.' })
   if (canViewProducts.value) items.push({ to: '/produkter', title: 'Produkter', description: 'Skapa och hantera produkter i webshoppen.' })

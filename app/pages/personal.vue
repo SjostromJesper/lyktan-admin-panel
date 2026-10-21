@@ -18,6 +18,7 @@ type Staff = {
   kortinkop_access?: AccessLevel
   events_access?: AccessLevel
   scan_access?: AccessLevel
+  webshop_orders_access?: AccessLevel
   created_at: string
 }
 
@@ -38,7 +39,8 @@ const accessSummary = (person: Staff) => {
     person.analytics_access && person.analytics_access !== 'none' && `Statistik (${ACCESS_LABELS[person.analytics_access]})`,
     person.kortinkop_access && person.kortinkop_access !== 'none' && `Kortinköp (${ACCESS_LABELS[person.kortinkop_access]})`,
     person.events_access && person.events_access !== 'none' && `Event (${ACCESS_LABELS[person.events_access]})`,
-    person.scan_access && person.scan_access !== 'none' && `Skanning (${ACCESS_LABELS[person.scan_access]})`
+    person.scan_access && person.scan_access !== 'none' && `Skanning (${ACCESS_LABELS[person.scan_access]})`,
+    person.webshop_orders_access && person.webshop_orders_access !== 'none' && `Webshop-ordrar (${ACCESS_LABELS[person.webshop_orders_access]})`
   ].filter(Boolean)
   return parts.length ? parts.join(', ') : 'Inloggning, ingen behörighet'
 }

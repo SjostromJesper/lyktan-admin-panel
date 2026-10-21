@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { loggedIn, user, clear } = useUserSession()
 const route = useRoute()
-const { canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan } = usePermissions()
+const { canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan, canViewWebshopOrders } = usePermissions()
 const { canInstall, install } = useInstallPrompt()
 
 const navLinks = computed(() => {
@@ -10,7 +10,7 @@ const navLinks = computed(() => {
   if (canViewStaff.value) links.push({ to: '/personal', label: 'Personal' })
   if (canViewSchedule.value) links.push({ to: '/schema', label: 'Schema' })
   if (canViewOrders.value) links.push({ to: '/bestallningar', label: 'Beställningar' })
-  if (canViewOrders.value) links.push({ to: '/webshop-ordrar', label: 'Webshop-ordrar' })
+  if (canViewWebshopOrders.value) links.push({ to: '/webshop-ordrar', label: 'Webshop-ordrar' })
   if (canViewBookings.value) links.push({ to: '/bordsbokning', label: 'Bordsbokning' })
   if (canViewCompany.value) links.push({ to: '/foretag', label: 'Företag' })
   if (canViewProducts.value) links.push({ to: '/produkter', label: 'Produkter' })

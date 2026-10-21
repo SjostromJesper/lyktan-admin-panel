@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 
-export type Section = 'members' | 'staff' | 'schedule' | 'orders' | 'bookings' | 'company' | 'products' | 'analytics' | 'store_credit' | 'kortinkop' | 'events' | 'scan'
+export type Section = 'members' | 'staff' | 'schedule' | 'orders' | 'bookings' | 'company' | 'products' | 'analytics' | 'store_credit' | 'kortinkop' | 'events' | 'scan' | 'webshop_orders'
 export type AccessLevel = 'none' | 'view' | 'edit'
 
 type SessionUser = {

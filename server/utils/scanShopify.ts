@@ -11,8 +11,10 @@
 // One call publishes one scan item and is idempotent: re-running a failed item
 // does not duplicate the product, variant or stock.
 
-const GAME_LABELS: Record<string, string> = { mtg: 'Magic: The Gathering', pokemon: 'Pokémon' }
-const GAME_TAGS: Record<string, string> = { mtg: 'magic', pokemon: 'pokemon' }
+import { CARD_GAMES } from '#shared/utils/cardGames'
+
+const GAME_LABELS: Record<string, string> = Object.fromEntries(CARD_GAMES.map((g) => [g.id, g.shopName]))
+const GAME_TAGS: Record<string, string> = Object.fromEntries(CARD_GAMES.map((g) => [g.id, g.tag]))
 
 const LANGUAGE_LABELS: Record<string, string> = {
   en: 'Engelska', sv: 'Svenska', de: 'Tyska', fr: 'Franska', it: 'Italienska', es: 'Spanska',

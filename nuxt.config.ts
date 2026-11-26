@@ -16,6 +16,10 @@ export default defineNuxtConfig({
   runtimeConfig: {
     session: {
       maxAge: 60 * 60 * 24 * 180
+    },
+    public: {
+      // Kundsajten: QR-koderna för achievements pekar hit (/a/<kod>). Sätts med NUXT_PUBLIC_SHOP_URL.
+      shopUrl: 'https://butiklyktan.se'
     }
   },
   css: ['~/assets/css/main.css'],

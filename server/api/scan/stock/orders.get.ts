@@ -1,9 +1,12 @@
+import { CARD_GAME_IDS } from '#shared/utils/cardGames'
+
 // Webshop sales that still need a physical copy: Shopify already lowered the stock
 // when the order came in, but which copy was sold (bunt + position) is only known
 // once someone picks it. Lists recent orders with single-card lines that have fewer
 // linked copies than their quantity, with the copies still for sale to choose from,
 // and cancelled orders whose linked copies should go back on sale.
 const LOOKBACK_DAYS = 60
+const SINGLE_SKU = new RegExp(`^(${CARD_GAME_IDS.join('|')})-`)
 
 type OrderNode = {
   id: string
@@ -35,7 +38,7 @@ export default defineEventHandler(async (event) => {
   `, { query: `created_at:>=${since}` })
 
   const orders = ((data.orders?.nodes ?? []) as OrderNode[])
-    .map((o) => ({ ...o, lines: o.lineItems.nodes.filter((l) => l.sku && /^(mtg|pokemon)-/.test(l.sku)) }))
+    .map((o) => ({ ...o, lines: o.lineItems.nodes.filter((l) => l.sku && SINGLE_SKU.test(l.sku)) }))
     .filter((o) => o.lines.length)
 
   if (!orders.length) return { pending: [], cancelled: [] }

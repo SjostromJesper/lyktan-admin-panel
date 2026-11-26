@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { loggedIn, user, clear } = useUserSession()
 const route = useRoute()
-const { canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan, canViewWebshopOrders } = usePermissions()
+const { isSuperAdmin, canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan, canViewWebshopOrders } = usePermissions()
 const { canInstall, install } = useInstallPrompt()
 
 const navLinks = computed(() => {
@@ -25,6 +25,10 @@ const navLinks = computed(() => {
 
 const mobileMenuOpen = ref(false)
 
+// Portal 2.0 (/portal-2/*) has its own layout and chrome; the old header and
+// page container below are skipped for it.
+const isPortal2 = computed(() => route.path === '/portal-2' || route.path.startsWith('/portal-2/'))
+
 watch(() => route.path, () => {
   mobileMenuOpen.value = false
 })
@@ -37,7 +41,13 @@ const logout = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-lyktan-surface">
+  <NuxtLayout>
+  <div v-if="isPortal2">
+    <VitePwaManifest />
+    <NuxtPage />
+  </div>
+
+  <div v-else class="min-h-screen bg-lyktan-surface">
     <VitePwaManifest />
 
     <header
@@ -61,6 +71,13 @@ const logout = async () => {
         </div>
 
         <div class="hidden items-center gap-4 text-sm text-lyktan-mute lg:flex">
+          <NuxtLink
+            v-if="isSuperAdmin"
+            to="/portal-2"
+            class="rounded-lg border border-lyktan-accent px-4 py-1.5 font-semibold text-lyktan-accent transition hover:bg-[var(--accent-soft)]"
+          >
+            Portal 2.0
+          </NuxtLink>
           <button
             v-if="canInstall"
             type="button"
@@ -109,6 +126,13 @@ const logout = async () => {
 
         <div class="mt-3 grid gap-2 border-t border-[var(--line)] pt-3 text-sm text-lyktan-mute">
           <span class="px-2">{{ user?.email }}</span>
+          <NuxtLink
+            v-if="isSuperAdmin"
+            to="/portal-2"
+            class="rounded-lg border border-lyktan-accent px-4 py-1.5 text-center font-semibold text-lyktan-accent transition hover:bg-[var(--accent-soft)]"
+          >
+            Portal 2.0
+          </NuxtLink>
           <button
             v-if="canInstall"
             type="button"
@@ -132,4 +156,5 @@ const logout = async () => {
       <NuxtPage />
     </main>
   </div>
+  </NuxtLayout>
 </template>

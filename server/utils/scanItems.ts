@@ -1,3 +1,5 @@
+import { CARD_GAME_IDS } from '#shared/utils/cardGames'
+
 export const SCAN_ITEM_SELECT =
   'id, position, filename, image_path, game, status, match_distance, match_candidates, ocr_text, condition, language, is_foil, is_manual, manual_name, manual_set_name, manual_set_code, manual_collector_number, manual_rarity, price_trend_eur, price_low_eur, price_avg30_eur, price_sek, price_overridden, price_flags, sales_channel, image_source, shopify_sku, shopify_product_id, publish_status, publish_error, exported_to_powertools_at, stock_status, matched_card:tcg_cards!scan_items_matched_card_id_fkey(id, game, name, set_code, set_name, collector_number, rarity, image_url, finishes)'
 
@@ -5,7 +7,7 @@ export const CARD_FIELDS = 'id, game, name, set_code, set_name, collector_number
 
 export const SCAN_CONDITIONS = ['NM', 'EX', 'GD', 'LP', 'PL', 'PO']
 export const SCAN_STATUSES = ['pending', 'matched', 'needs_review', 'confirmed', 'skipped', 'unidentified']
-export const SCAN_GAMES = ['mtg', 'pokemon']
+export const SCAN_GAMES = CARD_GAME_IDS
 export const SALES_CHANNELS = ['shopify', 'cardmarket', 'both']
 export const IMAGE_SOURCES = ['scan', 'reference']
 

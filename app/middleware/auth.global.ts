@@ -26,6 +26,13 @@ export default defineNuxtRouteMiddleware((to) => {
     return navigateTo('/login')
   }
 
+  // Portal 2.0 is for the owner's account only (the API is closed by server/middleware/portal2Access.ts).
+  // Lower-cased because the router also matches /Portal-2.
+  const path = to.path.toLowerCase()
+  if ((path === '/portal-2' || path.startsWith('/portal-2/')) && !usePermissions().isSuperAdmin.value) {
+    return navigateTo('/')
+  }
+
   const requiredPermission = ROUTE_PERMISSIONS[to.path]
 
   if (requiredPermission) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // QR-kod för XP: skapas inför ett event. Medlemmar skannar den från sin profilsida på butiklyktan.se och får
-// XP i spelets skill. En gång per konto, och koden slutar gälla 3 timmar efter att den skapades.
+// XP i spelets skill. En gång per konto. Giltighetstiden väljs när koden skapas (förvalt 3 timmar).
 import QRCode from 'qrcode'
 
 definePageMeta({ layout: 'portal2' })
@@ -16,7 +16,7 @@ const skills = computed(() => data.value?.skills ?? [])
 const codes = computed(() => data.value?.codes ?? [])
 const skillName = (id: string) => skills.value.find((s) => s.id === id)?.name ?? id
 
-const form = reactive({ skillId: '', xp: 50 as number | string, title: '' })
+const form = reactive({ skillId: '', xp: 50 as number | string, hours: 3 as number | string, title: '' })
 const busy = ref(false)
 const errorText = ref('')
 
@@ -24,6 +24,11 @@ const errorText = ref('')
 const now = ref(Date.now())
 const isOpen = (c: Code) => c.active && new Date(c.expiresAt).getTime() > now.value
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' })
+// När koden slutar gälla om den skapas nu.
+const endsAt = computed(() => {
+  const hours = Number(form.hours)
+  return hours >= 0.5 && hours <= 24 ? clock(new Date(now.value + hours * 3600000).toISOString()) : null
+})
 const day = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', timeZone: 'Europe/Stockholm' })
 
 // ---- The code shown on screen (and printed) ----
@@ -119,11 +124,15 @@ const printQr = () => window.print()
         <label class="p2-field"><span class="p2-label">Hur många XP?</span>
           <input v-model.number="form.xp" class="p2-input p2-input--mono" type="number" min="1" max="10000" step="1" required>
         </label>
+        <label class="p2-field"><span class="p2-label">Hur många timmar ska den gälla?</span>
+          <input v-model.number="form.hours" class="p2-input p2-input--mono" type="number" min="0.5" max="24" step="0.5" required>
+          <span class="p2-note">{{ endsAt ? `Skapar du den nu gäller den till ${endsAt}.` : 'Välj mellan en halvtimme och 24 timmar.' }}</span>
+        </label>
         <label class="p2-field"><span class="p2-label">Namn på eventet (valfritt)</span>
           <input v-model="form.title" class="p2-input" type="text" maxlength="80" placeholder="t.ex. Friday Night Magic">
         </label>
         <button type="submit" class="p2-btn p2-btn--primary" :disabled="busy || !canEditMembers || !form.skillId">{{ busy ? 'Skapar…' : 'Skapa QR-kod' }}</button>
-        <p class="p2-note">Koden gäller i 3 timmar från att du skapar den och kan bara användas en gång per konto. Skapa den när eventet börjar.</p>
+        <p class="p2-note">Tiden räknas från att du skapar koden, så skapa den när eventet börjar. Koden kan bara användas en gång per konto.</p>
       </form>
 
       <section class="p2-card" style="flex: 2 1 420px" aria-label="Senaste koderna">

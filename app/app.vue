@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { loggedIn, user, clear } = useUserSession()
 const route = useRoute()
-const { isSuperAdmin, canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan, canViewWebshopOrders } = usePermissions()
+const { canUsePortal2, canViewMembers, canViewStaff, canViewSchedule, canViewOrders, canViewBookings, canViewCompany, canViewProducts, canViewAnalytics, canViewStoreCredit, canViewKortinkop, canViewEvents, canViewScan, canViewWebshopOrders } = usePermissions()
 const { canInstall, install } = useInstallPrompt()
 
 const navLinks = computed(() => {
@@ -72,7 +72,7 @@ const logout = async () => {
 
         <div class="hidden items-center gap-4 text-sm text-lyktan-mute lg:flex">
           <NuxtLink
-            v-if="isSuperAdmin"
+            v-if="canUsePortal2"
             to="/portal-2"
             class="rounded-lg border border-lyktan-accent px-4 py-1.5 font-semibold text-lyktan-accent transition hover:bg-[var(--accent-soft)]"
           >
@@ -127,7 +127,7 @@ const logout = async () => {
         <div class="mt-3 grid gap-2 border-t border-[var(--line)] pt-3 text-sm text-lyktan-mute">
           <span class="px-2">{{ user?.email }}</span>
           <NuxtLink
-            v-if="isSuperAdmin"
+            v-if="canUsePortal2"
             to="/portal-2"
             class="rounded-lg border border-lyktan-accent px-4 py-1.5 text-center font-semibold text-lyktan-accent transition hover:bg-[var(--accent-soft)]"
           >

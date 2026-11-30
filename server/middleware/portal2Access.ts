@@ -1,4 +1,4 @@
-// Portal 2.0 is for the owner's account only. This covers every /api/portal2 route in one place, on top of the
+// Portal 2.0 is only for the accounts in server/utils/portal2Access.ts. This covers every /api/portal2 route in one place, on top of the
 // routes' own section checks; the pages are redirected by app/middleware/auth.global.ts.
 export default defineEventHandler(async (event) => {
   let path = event.path.split('?')[0]!
@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
 
   const user = await requireAdminSession(event)
 
-  if (user.email !== SUPER_ADMIN_EMAIL) {
+  if (!portal2Allowed(user.email)) {
     throw createError({ statusCode: 403, statusMessage: 'Portal 2.0 är inte öppen för ditt konto' })
   }
 })

@@ -20,6 +20,8 @@ const tag = computed(() => [form.color, form.code.trim()].filter(Boolean).join('
 const printerUrl = ref(BROWSER_PRINT_URL)
 const status = ref<{ ok: boolean, text: string } | null>(null)
 const busy = ref(false)
+// A new barcode is being fetched.
+const drawing = ref(false)
 
 const label = computed(() => {
   try {
@@ -31,9 +33,9 @@ const label = computed(() => {
 const copies = computed(() => clampCopies(form.copies))
 const missing = computed(() => [!form.name.trim() && 'kortnamn', !form.price.trim() && 'pris', !form.ean.trim() && 'streckkod'].filter(Boolean).join(', '))
 const priceInvalid = computed(() => !!form.price.trim() && !/^\d[\d ]*([,.]\d{1,2})?$/.test(form.price.trim()))
-const ready = computed(() => !!label.value.zpl && !missing.value && !priceInvalid.value)
+const ready = computed(() => !!label.value.zpl && !missing.value && !priceInvalid.value && !drawing.value)
 // Tells the user when a long text has been cut to fit.
-const shortened = computed(() => label.value.zpl.includes('…') && ![form.name, form.set, tag.value].some((v) => v.includes('…')))
+const shortened = computed(() => label.value.zpl.includes(escapeZplField('…')) && ![form.name, form.set, tag.value].some((v) => v.includes('…')))
 
 // ---- Preview (debounced; the page works without it) ----
 const preview = ref('')
@@ -87,6 +89,7 @@ onMounted(() => {
     form.game = localStorage.getItem(GAME_KEY) ?? ''
     form.color = localStorage.getItem(COLOR_KEY) ?? ''
   } catch { /* private window: keep the default */ }
+  newCode()
   // The copy count doesn't change the picture, so it doesn't trigger a new preview.
   watch(() => label.value.zpl.replace(/\^PQ\d+/, ''), schedulePreview, { immediate: true })
 })
@@ -98,7 +101,8 @@ onBeforeUnmount(() => {
   setPreview('')
 })
 
-watch(() => ({ ...form }), () => { status.value = null })
+// The barcode is left out: it changes by itself after printing, and the "Utskriven" message should stay.
+watch(() => [form.game, form.name, form.set, form.color, form.code, form.price, form.copies], () => { status.value = null })
 
 watch(printerUrl, (url) => {
   try {
@@ -114,8 +118,8 @@ watch(() => [form.game, form.color], ([game, color]) => {
   } catch { /* not remembered */ }
 })
 
-const drawing = ref(false)
-const randomize = async () => {
+// Every print gets its own barcode: one is filled in from the start, and a new one after each print or save.
+const newCode = async () => {
   drawing.value = true
   try {
     // The server picks a code no card has had; without it (e.g. before the migration) any random code will do.
@@ -132,42 +136,57 @@ const completeEan = () => {
   if (full) form.ean = full
 }
 
-// What was printed (or saved) last — this is what can be put up in the webshop.
-const labelled = ref<{ name: string, set: string, price: string, tag: string, ean: string, copies: number } | null>(null)
-const remember = () => {
-  labelled.value = { name: form.name.trim(), set: form.set.trim(), price: form.price.trim(), tag: tag.value, ean: normalizeEan(form.ean) ?? '', copies: copies.value }
-}
+// What was printed (or saved) last — this is what can be put up in the webshop, or printed again.
+const labelled = ref<{ name: string, set: string, price: string, tag: string, ean: string, copies: number, zpl: string } | null>(null)
+const snapshot = () => ({ name: form.name.trim(), set: form.set.trim(), price: form.price.trim(), tag: tag.value, ean: normalizeEan(form.ean) ?? '', copies: copies.value, zpl: label.value.zpl })
 
 const nextCard = () => {
   Object.assign(form, { name: '', set: '', code: '', price: '', ean: '', copies: 1 })
   labelled.value = null
+  newCode()
   document.getElementById('l-name')?.focus()
 }
 
 const save = () => {
-  const base = form.name.trim().replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '-').slice(0, 60) || 'etikett'
-  const url = URL.createObjectURL(new Blob([label.value.zpl], { type: 'text/plain;charset=utf-8' }))
+  const printed = snapshot()
+  const base = printed.name.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '-').slice(0, 60) || 'etikett'
+  const url = URL.createObjectURL(new Blob([printed.zpl], { type: 'text/plain;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
   a.download = `${base}.zpl`
   a.click()
   URL.revokeObjectURL(url)
-  remember()
+  labelled.value = printed
+  newCode()
+}
+
+const send = async (printed: NonNullable<typeof labelled.value>) => {
+  busy.value = true
+  status.value = null
+  try {
+    const { printer } = await browserPrint(printed.zpl, printerUrl.value)
+    status.value = { ok: true, text: `Utskriven (${printed.copies} st på ${printer}) med streckkod ${printed.ean}` }
+    return true
+  } catch (err: any) {
+    status.value = { ok: false, text: String(err?.message ?? err) }
+    return false
+  } finally {
+    busy.value = false
+  }
 }
 
 const print = async () => {
   if (!ready.value || busy.value) return
-  busy.value = true
-  status.value = null
-  try {
-    const { printer } = await browserPrint(label.value.zpl, printerUrl.value)
-    status.value = { ok: true, text: `Utskriven (${copies.value} st på ${printer})` }
-    remember()
-  } catch (err: any) {
-    status.value = { ok: false, text: String(err?.message ?? err) }
-  } finally {
-    busy.value = false
-  }
+  // Taken before printing, so that typing during the print doesn't change what was recorded.
+  const printed = snapshot()
+  if (!await send(printed)) return
+  labelled.value = printed
+  await newCode()
+}
+
+// For a label that came out badly: the same label again, with the same barcode.
+const reprint = () => {
+  if (labelled.value && !busy.value) send(labelled.value)
 }
 </script>
 
@@ -219,9 +238,10 @@ const print = async () => {
         <div class="p2-field">
           <label class="p2-label" for="l-ean">Streckkod (EAN-8)</label>
           <div class="l-row" style="flex-wrap: nowrap">
-            <input id="l-ean" v-model="form.ean" class="p2-input p2-input--mono" type="text" inputmode="numeric" :maxlength="LABEL_LIMITS.ean" placeholder="Slumpa en kod" autocomplete="off" @blur="completeEan">
-            <button type="button" class="p2-btn" :disabled="drawing" @click="randomize">Slumpa</button>
+            <input id="l-ean" v-model="form.ean" class="p2-input p2-input--mono" type="text" inputmode="numeric" :maxlength="LABEL_LIMITS.ean" placeholder="Slumpas automatiskt" autocomplete="off" @blur="completeEan">
+            <button type="button" class="p2-btn" :disabled="drawing" @click="newCode">Slumpa</button>
           </div>
+          <span class="p2-note">En ny kod fylls i efter varje utskrift. Antal i samma utskrift får samma kod.</span>
         </div>
 
         <p v-if="priceInvalid" class="p2-banner p2-banner--error" role="alert">Priset ska vara en siffra, t.ex. 25 eller 25,50.</p>
@@ -244,6 +264,7 @@ const print = async () => {
           </div>
           <p v-if="missing" class="p2-note">Fyll i {{ missing }} för att skriva ut.</p>
           <p v-if="status" class="p2-banner" :class="status.ok ? 'l-ok' : 'p2-banner--error'" :role="status.ok ? 'status' : 'alert'">{{ status.text }}</p>
+          <button v-if="labelled" type="button" class="p2-btn p2-btn--sm" :disabled="busy" @click="reprint">Skriv ut senaste igen ({{ labelled.copies }} st, kod {{ labelled.ean }})</button>
         </section>
 
         <P2LabelPublish

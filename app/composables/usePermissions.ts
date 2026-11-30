@@ -25,6 +25,8 @@ export const usePermissions = () => {
 
   return {
     isSuperAdmin: computed(() => Boolean((user.value as any)?.isSuperAdmin)),
+    // Set by the server (server/plugins/portal2Session.ts).
+    canUsePortal2: computed(() => Boolean((user.value as any)?.portal2)),
     membersAccess,
     staffAccess,
     scheduleAccess,

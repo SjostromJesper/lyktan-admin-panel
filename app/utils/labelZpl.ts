@@ -57,7 +57,8 @@ const lineCount = (text: string, fontWidth: number, boxWidth: number) => {
   return lines
 }
 
-const clean = (value: unknown) => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+// NFC: pasted text can carry å as "a" + a separate ring, which the printer would not put together.
+const clean = (value: unknown) => String(value ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
 const trimTo = (value: unknown, max: number) => Array.from(clean(value)).slice(0, max).join('').trim()
 
 const fit = (value: unknown, max: number, fontWidth: number, boxWidth: number, maxLines = 1) => {
@@ -70,9 +71,15 @@ const fit = (value: unknown, max: number, fontWidth: number, boxWidth: number, m
   return text
 }
 
-/** Fields are printed with ^FH, so _ ^ ~ and \ must be written as _ followed by the character's hex code. */
+const encoder = new TextEncoder()
+
+/**
+ * Fields are printed with ^FH, so _ ^ ~ \ and everything outside ASCII are written as their UTF-8 bytes,
+ * each as _XX (ä → _C3_A4). The ZPL is then plain ASCII, and ^CI28 turns the bytes back into characters.
+ */
 export const escapeZplField = (value: string) =>
-  value.replace(/[_^~\\]/g, (c) => `_${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)
+  value.replace(/[_^~\\]|[^\x00-\x7F]/gu, (c) =>
+    Array.from(encoder.encode(c), (byte) => `_${byte.toString(16).toUpperCase().padStart(2, '0')}`).join(''))
 
 // Inside a field block (^FB) a lone backslash is swallowed as a control character, so it is doubled there.
 const blockField = (value: string) => escapeZplField(value).replaceAll('_5C', '_5C_5C')

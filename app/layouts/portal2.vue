@@ -60,6 +60,7 @@ const toPack = computed(() => (ordersData.value?.orders ?? []).filter((o) => !o.
         <div v-if="canViewBookings || canViewEvents || canViewProducts" class="p2-nav-group">
           <span class="p2-mono p2-nav-label">Butik</span>
           <NuxtLink v-if="canViewBookings" to="/portal-2/bokningar" class="p2-nav-link" active-class="is-active">Bordsbokningar</NuxtLink>
+          <NuxtLink v-if="canViewBookings" to="/portal-2/speltid" class="p2-nav-link" active-class="is-active">Speltid</NuxtLink>
           <NuxtLink v-if="canViewEvents" to="/portal-2/event" class="p2-nav-link" exact-active-class="is-active">
             Event
             <span v-if="eventsNeedAction" class="p2-count">{{ eventsNeedAction }}</span>
@@ -72,6 +73,7 @@ const toPack = computed(() => (ordersData.value?.orders ?? []).filter((o) => !o.
           <span class="p2-mono p2-nav-label">Konton</span>
           <NuxtLink to="/portal-2/konton/medlemmar" class="p2-nav-link" active-class="is-active">Medlemmar</NuxtLink>
           <NuxtLink to="/portal-2/konton/eventxp" class="p2-nav-link" active-class="is-active">Event-XP</NuxtLink>
+          <NuxtLink to="/portal-2/konton/qr-xp" class="p2-nav-link" active-class="is-active">QR-kod för XP</NuxtLink>
           <NuxtLink to="/portal-2/konton/achievements" class="p2-nav-link" active-class="is-active">Achievements</NuxtLink>
           <NuxtLink to="/portal-2/konton/spel" class="p2-nav-link" active-class="is-active">Spel &amp; belöningar</NuxtLink>
           <NuxtLink to="/portal-2/konton/kassakop" class="p2-nav-link" active-class="is-active">Registrera kassaköp</NuxtLink>

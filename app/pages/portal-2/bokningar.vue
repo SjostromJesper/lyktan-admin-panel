@@ -6,7 +6,7 @@ useHead({ title: 'Lyktan Admin – Bordsbokningar' })
 type Block = {
   id: string, bookingId?: string, blockId?: string, kind: 'member' | 'customer' | 'event' | 'block', eventKind?: 'weekly' | 'oneoff', tableIds: string[]
   start: number, end: number, title: string, partySize?: number, miniatures?: boolean, notes?: string | null
-  pending?: boolean, tier?: string | null, daysLeft?: number | null
+  pending?: boolean, tier?: string | null, daysLeft?: number | null, checkin?: { at: string | null } | null
 }
 type Day = { date: string, open: number | null, close: number | null, blocks: Block[] }
 type Week = { today: string, tables: { id: string, name: string, kind: string, capacity: number }[], days: Day[] }
@@ -15,10 +15,11 @@ const route = useRoute()
 const router = useRouter()
 
 const date = computed(() => (typeof route.query.date === 'string' ? route.query.date : ''))
-const { canEditBookings } = usePermissions()
+const { canEditBookings, canViewMembers } = usePermissions()
 const { data, error, status, refresh } = await useFetch<Week>('/api/portal2/bookings', { query: computed(() => ({ date: date.value })), watch: [date] })
 
 const picked = ref<string | null>(null)
+const showScanModal = ref(false)
 const selectedBlockId = ref<string | null>(null)
 
 // The selected day defaults to today if it is in this week, otherwise Monday.
@@ -125,6 +126,15 @@ const removeBlock = async () => {
   }
 }
 
+// Member bookings are checked in by scanning the member's QR code.
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' })
+const checkinText = (b: Block) => {
+  if (!b.checkin) return ''
+  if (b.checkin.at) return `Incheckad ${clock(b.checkin.at)}`
+  const start = new Date(`${day.value?.date}T${fmtH(b.start)}:00`)
+  return start <= new Date() ? 'Ej incheckad' : ''
+}
+
 const WD = ['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön']
 const WD_FULL = ['Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag', 'Söndag']
 const MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december']
@@ -194,6 +204,7 @@ const rangeLabel = computed(() => {
         <h1 class="p2-h1">Bordsbokningar</h1>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <button v-if="canViewMembers" type="button" class="p2-btn p2-btn--pill" @click="showScanModal = true">Skanna in medlem</button>
         <button type="button" class="p2-btn p2-btn--outline p2-btn--pill" :disabled="!canEditBookings" @click="openDlg('block')">Spärra bord</button>
         <button type="button" class="p2-btn p2-btn--primary p2-btn--pill" :disabled="!canEditBookings" @click="openDlg('new')">+ Ny bokning</button>
       </div>
@@ -238,7 +249,7 @@ const rangeLabel = computed(() => {
               @click="selectedBlockId = x.b.id"
             >
               <span class="p2-block-t">{{ x.b.title }}</span>
-              <span class="p2-block-s">{{ fmtH(x.b.start) }}–{{ fmtH(x.b.end) }}{{ x.b.kind === 'event' ? ' · event' : x.b.partySize ? ` · ${x.b.partySize} pers` : '' }}</span>
+              <span class="p2-block-s">{{ fmtH(x.b.start) }}–{{ fmtH(x.b.end) }}{{ x.b.kind === 'event' ? ' · event' : x.b.partySize ? ` · ${x.b.partySize} pers` : '' }}{{ checkinText(x.b) ? (x.b.checkin?.at ? ' · ✓ incheckad' : ' · ej incheckad') : '' }}</span>
             </button>
           </div>
           <p v-if="day.open == null && !day.blocks.length" class="p2-empty">Stängt den här dagen.</p>
@@ -266,6 +277,7 @@ const rangeLabel = computed(() => {
               <span class="p2-note">Medlemskap</span>
               <span style="font-weight: 500">{{ sel.tier === 'stort' ? 'Stort' : 'Litet' }} · {{ sel.daysLeft == null ? 'utgång saknas' : sel.daysLeft < 0 ? 'utgånget' : `${sel.daysLeft} dagar kvar` }}</span>
             </div>
+            <div v-if="sel.checkin" style="display: flex; flex-direction: column; gap: 2px"><span class="p2-note">Incheckning</span><span style="font-weight: 500">{{ checkinText(sel) || 'Inte börjat än' }}</span></div>
             <div v-if="sel.kind === 'customer'" style="display: flex; flex-direction: column; gap: 2px"><span class="p2-note">Typ</span><span style="font-weight: 500">Ej medlem</span></div>
             <div v-if="sel.notes" style="display: flex; flex-direction: column; gap: 2px; grid-column: 1 / -1"><span class="p2-note">Anteckning</span><span>{{ sel.notes }}</span></div>
           </div>
@@ -344,6 +356,8 @@ const rangeLabel = computed(() => {
         </div>
       </div>
     </dialog>
+
+    <ScanModal v-if="showScanModal" @close="showScanModal = false" @checked-in="refresh()" />
   </div>
 </template>
 

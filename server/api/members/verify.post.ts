@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: member, error } = await supabase
     .from('members')
-    .select('id, first_name, last_name, tier, expiry_date')
+    .select('id, first_name, last_name, email, tier, expiry_date')
     .eq('qr_token', token)
     .maybeSingle()
 
@@ -60,9 +60,13 @@ export default defineEventHandler(async (event) => {
     return { approved: false, reason: 'not_found' }
   }
 
+  // Dagens bokningar visas direkt vid skanningen så att medlemmen kan checkas in på sitt bord.
+  const bookings = await portal2TodayBookings(supabase, m)
+
   return {
     approved,
     reason,
+    bookings,
     member: {
       name: memberName,
       tier: m.tier,

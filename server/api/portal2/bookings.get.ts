@@ -47,6 +47,9 @@ export default defineEventHandler(async (event) => {
     if (res.error) throw createError({ statusCode: 500, statusMessage: res.error.message })
   }
 
+  // null = the check-in columns don't exist yet (migration 0061), so nothing is said about check-ins.
+  const checkins = await portal2CheckinTimes(supabase, ((bookingsRes.data ?? []) as any[]).filter((b) => b.member_id).map((b) => b.id))
+
   const today = getStockholmTodayIso()
   // A pending (unpaid) booking only holds its table for a short while.
   const pendingCutoff = Date.now() - PENDING_BOOKING_HOLD_MINUTES * 60_000
@@ -73,6 +76,8 @@ export default defineEventHandler(async (event) => {
         partySize: b.party_size,
         miniatures: Boolean(b.for_miniatures),
         notes: b.notes ?? null,
+        // Member bookings are checked in by scanning the member's QR code.
+        checkin: member && checkins && b.status === 'confirmed' ? { at: checkins.get(b.id) ?? null } : null,
         pending: b.status === 'pending',
         tier: member?.tier ?? null,
         daysLeft: expiry ? Math.ceil((new Date(`${expiry}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / 86400000) : null

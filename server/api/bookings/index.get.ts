@@ -34,5 +34,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: error.message })
   }
 
-  return { bookings: data ?? [] }
+  const checkins = await portal2CheckinTimes(supabase, ((data ?? []) as any[]).filter((b) => b.member_id).map((b) => b.id))
+
+  return { bookings: ((data ?? []) as any[]).map((b) => ({ ...b, checked_in_at: checkins?.get(b.id) ?? null, checkin_tracked: !!checkins })) }
 })

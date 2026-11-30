@@ -27,6 +27,8 @@ type Booking = {
   member_id: string | null
   tables: { name: string; kind: string } | null
   members: { first_name: string; last_name: string; tier: string } | null
+  checked_in_at?: string | null
+  checkin_tracked?: boolean
 }
 
 type RecurringEvent = {
@@ -51,7 +53,16 @@ type OneOffEvent = {
   created_at: string
 }
 
-const { canEditBookings } = usePermissions()
+const { canEditBookings, canViewMembers } = usePermissions()
+const showScanModal = ref(false)
+
+// Medlemsbokningar checkas in genom att medlemmens QR-kod skannas.
+const checkinLabel = (b: Booking) => {
+  if (!b.member_id || b.status !== 'confirmed' || !b.checkin_tracked) return null
+  if (b.checked_in_at) return { done: true, text: `Incheckad ${new Date(b.checked_in_at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Stockholm' })}` }
+  const started = new Date(`${b.booking_date}T${b.start_time.slice(0, 5)}:00`) <= new Date()
+  return started ? { done: false, text: 'Ej incheckad' } : null
+}
 
 // --- Tables ---
 const tables = ref<Table[]>([])
@@ -480,6 +491,11 @@ onMounted(() => {
 
 const selectedBooking = ref<Booking | null>(null)
 
+const onCheckedIn = () => {
+  loadBookings()
+  loadCalendar()
+}
+
 const onBookingUpdated = () => {
   selectedBooking.value = null
   loadBookings()
@@ -495,7 +511,17 @@ const onBookingDeleted = () => {
 
 <template>
   <div>
-    <h1 class="mb-6 text-xl font-semibold text-lyktan-ink">Bordsbokning</h1>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-xl font-semibold text-lyktan-ink">Bordsbokning</h1>
+      <button
+        v-if="canViewMembers"
+        type="button"
+        class="inline-flex min-h-11 items-center justify-center rounded-lg bg-lyktan-ink px-5 text-sm font-medium text-[var(--paper)] transition hover:bg-black"
+        @click="showScanModal = true"
+      >
+        Skanna in medlem
+      </button>
+    </div>
 
     <div class="mb-8">
       <div class="mb-4 flex items-center justify-between">
@@ -894,6 +920,11 @@ const onBookingDeleted = () => {
                 <td class="px-4 py-3 text-lyktan-mute">
                   {{ b.customer_name }}
                   <span v-if="b.member_id" class="ml-1 rounded-full bg-[var(--focus-soft)] px-2 py-0.5 text-[0.68rem] font-medium text-[var(--focus)]">Medlem</span>
+                  <span
+                    v-if="checkinLabel(b)"
+                    class="ml-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.68rem] font-medium"
+                    :class="checkinLabel(b)!.done ? 'bg-[var(--ok-soft)] text-[var(--ok)]' : 'bg-[var(--warn-soft)] text-[var(--warn)]'"
+                  >{{ checkinLabel(b)!.text }}</span>
                 </td>
                 <td class="px-4 py-3">{{ b.party_size }}</td>
                 <td class="px-4 py-3">
@@ -1076,6 +1107,8 @@ const onBookingDeleted = () => {
       @updated="onTableUpdated"
       @deleted="onTableDeleted"
     />
+
+    <ScanModal v-if="showScanModal" @close="showScanModal = false" @checked-in="onCheckedIn" />
 
     <BookingModal
       v-if="selectedBooking"

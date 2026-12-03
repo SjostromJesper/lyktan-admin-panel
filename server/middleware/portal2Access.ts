@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
 
   const user = await requireAdminSession(event)
 
-  if (!portal2Allowed(user.email)) {
+  if (!await portal2Allowed(user.email)) {
     throw createError({ statusCode: 403, statusMessage: 'Portal 2.0 är inte öppen för ditt konto' })
   }
 })

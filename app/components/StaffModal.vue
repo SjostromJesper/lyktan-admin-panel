@@ -20,6 +20,7 @@ type Staff = {
   events_access?: AccessLevel
   scan_access?: AccessLevel
   webshop_orders_access?: AccessLevel
+  portal2_access?: boolean
   created_at: string
 }
 
@@ -36,13 +37,39 @@ const emit = defineEmits<{
   deleted: [id: string]
 }>()
 
-const { canEditStaff } = usePermissions()
+const { canEditStaff, isSuperAdmin } = usePermissions()
 
 const staff = ref<Staff>({ ...props.staff })
 
 watch(() => props.staff, (s) => {
   staff.value = { ...s }
 })
+
+const applySaved = (saved: Staff) => {
+  // Utan inloggning stänger servern även Portal 2.0.
+  staff.value = { ...staff.value, ...saved, ...(saved.email ? {} : { portal2_access: false }) }
+  emit('updated', staff.value)
+}
+
+const portal2Saving = ref(false)
+const portal2Error = ref('')
+
+const setPortal2 = async (e: Event) => {
+  const box = e.target as HTMLInputElement
+  portal2Saving.value = true
+  portal2Error.value = ''
+
+  try {
+    const res = await $fetch<{ portal2Access: boolean }>(`/api/staff/${staff.value.id}/portal2`, { method: 'POST', body: { enabled: box.checked } })
+    staff.value = { ...staff.value, portal2_access: res.portal2Access }
+    emit('updated', staff.value)
+  } catch (err: any) {
+    box.checked = Boolean(staff.value.portal2_access)
+    portal2Error.value = err?.data?.statusMessage || 'Kunde inte ändra Portal 2.0-åtkomsten'
+  } finally {
+    portal2Saving.value = false
+  }
+}
 
 const editDraft = ref({ name: '', role: '', active: true })
 
@@ -62,8 +89,7 @@ const save = async () => {
       method: 'PATCH',
       body: editDraft.value
     })
-    staff.value = res.staff
-    emit('updated', res.staff)
+    applySaved(res.staff)
   } catch (err: any) {
     error.value = err?.data?.statusMessage || 'Kunde inte spara ändringar'
   } finally {
@@ -152,8 +178,7 @@ const saveAccess = async () => {
       method: 'POST',
       body: accessDraft.value
     })
-    staff.value = res.staff
-    emit('updated', res.staff)
+    applySaved(res.staff)
     accessDraft.value.password = ''
   } catch (err: any) {
     accessError.value = err?.data?.statusMessage || 'Kunde inte spara åtkomst'
@@ -175,8 +200,7 @@ const revokeAccess = async () => {
       method: 'POST',
       body: { email: '' }
     })
-    staff.value = res.staff
-    emit('updated', res.staff)
+    applySaved(res.staff)
   } catch (err: any) {
     accessError.value = err?.data?.statusMessage || 'Kunde inte ta bort åtkomst'
   } finally {
@@ -342,6 +366,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </div>
 
           <p v-if="accessError" class="mt-3 text-sm text-[var(--bad)]">{{ accessError }}</p>
+
+          <div v-if="isSuperAdmin" class="mt-4 border-t border-[var(--line)] pt-4">
+            <label class="flex items-center gap-2 text-sm text-lyktan-ink">
+              <input type="checkbox" :checked="Boolean(staff.portal2_access)" :disabled="!hasAccessSet || portal2Saving" @change="setPortal2">
+              Får använda Portal 2.0
+            </label>
+            <p class="mt-1 text-[0.72rem] text-lyktan-mute">
+              {{ hasAccessSet ? 'Sparas direkt. Delarna i Portal 2.0 följer behörigheterna ovan, så spara dem också.' : 'Ge personen en inloggning först.' }}
+            </p>
+            <p v-if="portal2Error" class="mt-1 text-sm text-[var(--bad)]" role="alert">{{ portal2Error }}</p>
+          </div>
 
           <div class="mt-4 flex items-center gap-3">
             <button

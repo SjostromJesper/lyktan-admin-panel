@@ -24,7 +24,7 @@ const normalizeLevel = (value: unknown): AccessLevel => (VALID_LEVELS.includes(v
 const SELECT_COLUMNS = 'id, name, role, active, email, members_access, staff_access, schedule_access, orders_access, bookings_access, company_access, products_access, analytics_access, store_credit_access, kortinkop_access, events_access, scan_access, webshop_orders_access, created_at'
 
 export default defineEventHandler(async (event) => {
-  await requireAccess(event, 'staff', 'edit')
+  const user = await requireAccess(event, 'staff', 'edit')
 
   const id = getRouterParam(event, 'id')
 
@@ -37,6 +37,21 @@ export default defineEventHandler(async (event) => {
   const password = body?.password ? String(body.password) : ''
 
   const supabase = useSupabaseAdmin()
+
+  // Portal 2.0-krysset hör till en viss inloggning. Bara huvudadmin får byta lösenord på ett sådant konto,
+  // och byts eller tas e-posten bort av någon annan följer krysset inte med.
+  const { data: current } = await supabase.from('staff').select('email, portal2_access').eq('id', id).maybeSingle()
+
+  if ((current as any)?.portal2_access) {
+    if (!user.isSuperAdmin && password) {
+      throw createError({ statusCode: 403, statusMessage: 'Bara huvudadmin kan byta lösenord för ett konto med Portal 2.0' })
+    }
+
+    if (!email || (!user.isSuperAdmin && (current as any).email !== email)) {
+      const { error: closeError } = await supabase.from('staff').update({ portal2_access: false }).eq('id', id)
+      if (closeError) throw createError({ statusCode: 500, statusMessage: closeError.message })
+    }
+  }
 
   if (!email) {
     // No email = revoke: the person can no longer log in, but the staff
@@ -74,17 +89,17 @@ export default defineEventHandler(async (event) => {
   const scanAccess = normalizeLevel(body?.scanAccess)
   const webshopOrdersAccess = normalizeLevel(body?.webshopOrdersAccess)
 
-  const { error: createError } = await supabase.auth.admin.createUser({
+  const { error: authError } = await supabase.auth.admin.createUser({
     email,
     password: password || undefined,
     email_confirm: true
   })
 
-  if (createError) {
-    const alreadyExists = /already|exists|registered/i.test(createError.message)
+  if (authError) {
+    const alreadyExists = /already|exists|registered/i.test(authError.message)
 
     if (!alreadyExists) {
-      throw createError({ statusCode: 500, statusMessage: createError.message })
+      throw createError({ statusCode: 500, statusMessage: authError.message })
     }
 
     if (password) {

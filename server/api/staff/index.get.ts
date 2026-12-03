@@ -17,5 +17,14 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: error.message })
   }
 
-  return { staff: data ?? [] }
+  let staff = (data ?? []) as any[]
+
+  // Separat fråga så att listan fungerar även innan migration 0063 är körd.
+  if (user.isSuperAdmin) {
+    const { data: flags } = await supabase.from('staff').select('id, portal2_access')
+    const open = new Set(((flags ?? []) as any[]).filter((f) => f.portal2_access).map((f) => f.id))
+    staff = staff.map((person) => ({ ...person, portal2_access: open.has(person.id) }))
+  }
+
+  return { staff }
 })

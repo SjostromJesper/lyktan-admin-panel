@@ -19,6 +19,7 @@ type Staff = {
   events_access?: AccessLevel
   scan_access?: AccessLevel
   webshop_orders_access?: AccessLevel
+  portal2_access?: boolean
   created_at: string
 }
 

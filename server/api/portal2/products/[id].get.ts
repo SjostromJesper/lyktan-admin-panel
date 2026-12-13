@@ -1,4 +1,4 @@
-// Portal 2.0 — one product for the (phase 1: read-only) edit page.
+// Portal 2.0 — one product for the edit page.
 export default defineEventHandler(async (event) => {
   await requireAccess(event, 'products', 'view')
 
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
         inStoreOnly: metafield(namespace: "custom", key: "in_store_only") { value }
         collections(first: 10) { nodes { title } }
         media(first: 20) { nodes { ... on MediaImage { id image { url altText } } } }
-        variants(first: 20) { nodes { title sku barcode price inventoryQuantity inventoryItem { unitCost { amount } } } }
+        variants(first: 20) { nodes { title sku barcode price inventoryQuantity inventoryItem { id tracked unitCost { amount } } } }
         translations(locale: "sv") { key value }
       }
     }
@@ -41,7 +41,8 @@ export default defineEventHandler(async (event) => {
     variants: (p.variants?.nodes ?? []).map((v: any) => ({
       title: v.title === 'Default Title' ? null : v.title,
       sku: v.sku, barcode: v.barcode, price: Math.round(Number(v.price)),
-      stock: v.inventoryQuantity, cost: v.inventoryItem?.unitCost ? Number(v.inventoryItem.unitCost.amount) : null
+      stock: v.inventoryQuantity, tracked: Boolean(v.inventoryItem?.tracked), inventoryItemId: v.inventoryItem?.id ?? null,
+      cost: v.inventoryItem?.unitCost ? Number(v.inventoryItem.unitCost.amount) : null
     })),
     shopifyUrl: portal2AdminUrl(`products/${p.legacyResourceId}`)
   }

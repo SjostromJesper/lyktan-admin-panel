@@ -47,6 +47,30 @@ const { data, error, status: fetchStatus } = await useFetch<Result>('/api/portal
   immediate: canViewProducts.value
 })
 
+// Hela katalogen, oavsett vilka filter som är valda på sidan.
+const exporting = ref(false)
+const exportError = ref('')
+
+const downloadCsv = async () => {
+  exporting.value = true
+  exportError.value = ''
+
+  try {
+    const { csv } = await $fetch<{ csv: string }>('/api/portal2/products/export')
+    // BOM-tecknet först så att Excel läser å, ä och ö rätt.
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `produkter-${new Date().toLocaleDateString('sv-SE')}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (err: any) {
+    exportError.value = err?.data?.statusMessage || 'Kunde inte skapa filen. Försök igen.'
+  } finally {
+    exporting.value = false
+  }
+}
+
 // Search and price inputs update the URL after a short pause.
 const q = ref(str('q'))
 const pmin = ref(str('min'))
@@ -178,8 +202,13 @@ const toggleStoreOnly = async (r: Row) => {
         <span class="p2-eyebrow">{{ data ? `${data.total} produkter i katalogen` : '' }}</span>
         <h1 class="p2-h1">Produkter</h1>
       </div>
-      <NuxtLink to="/portal-2/produkter/ny" class="p2-btn p2-btn--primary p2-btn--pill">+ Ny produkt</NuxtLink>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" class="p2-btn p2-btn--pill" :disabled="exporting || !canViewProducts" @click="downloadCsv">{{ exporting ? 'Skapar fil…' : 'Ladda ner CSV' }}</button>
+        <NuxtLink to="/portal-2/produkter/ny" class="p2-btn p2-btn--primary p2-btn--pill">+ Ny produkt</NuxtLink>
+      </div>
     </header>
+
+    <p v-if="exportError" class="p2-banner p2-banner--error" role="alert">{{ exportError }}</p>
 
     <p v-if="error" class="p2-banner p2-banner--error" role="alert">Kunde inte hämta produkter från Shopify. Försök ladda om sidan.</p>
     <p v-if="rowError" class="p2-banner p2-banner--error" role="alert">{{ rowError }}</p>
